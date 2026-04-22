@@ -1277,11 +1277,13 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
         }  // End condition: if (TrkHit.Is_GEM() == true)
       }  // End loop: for (int iHit = 0; iHit < numHits; ++iHit)
     }
+    //////////////////////////////////////////////////
+    ///  End block for CSC LCT and RPC hit timing  ///
+    //////////////////////////////////////////////////
+    
   }  // End loop: for (auto Track = TrackCollection->begin(); Track != TrackCollection->end(); ++Track)
 
-  //////////////////////////////////////////////////
-  ///  End block for CSC LCT and RPC hit timing  ///
-  //////////////////////////////////////////////////
+  
 
   // CSC LCT and RPC Hit Timing Efficieny
   for (int hist_index = 0; hist_index < 5; ++hist_index) {
