@@ -490,33 +490,27 @@ void L1TStage2EMTF::bookHistograms(DQMStore::IBooker& ibooker, const edm::Run&, 
 
     for (int xbin = 1; xbin < 43; ++xbin) {
       cscLCTTiming[hist]->setBinLabel(xbin, std::to_string(xbin - count), 1);
-      if (hist == 0) {
+      if (hist == 0)
         cscTimingTot->setBinLabel(xbin, std::to_string(xbin - count), 1);  //only fill once in the loop
-      }
       if (xbin == 2 || xbin == 9 || xbin == 16 || xbin == 23 || xbin == 30 || xbin == 37) {
         ++xbin;
         ++count;
         cscLCTTiming[hist]->setBinLabel(xbin, "N" + std::to_string(count), 1);
-        if (hist == 0) {
+        if (hist == 0)
           cscTimingTot->setBinLabel(xbin, "N" + std::to_string(count), 1);
-        }
       }
     }
 
     for (int ybin = 1; ybin <= 10; ++ybin) {
       cscLCTTiming[hist]->setBinLabel(ybin, "ME-" + suffix_label[ybin - 1], 2);
       cscLCTTiming[hist]->setBinLabel(21 - ybin, "ME+" + suffix_label[ybin - 1], 2);
-
-      if (hist == 0) {
+      if (hist == 0)
         cscTimingTot->setBinLabel(ybin, "ME-" + suffix_label[ybin - 1], 2);
-      }
-      if (hist == 0) {
+      if (hist == 0)
         cscTimingTot->setBinLabel(21 - ybin, "ME+" + suffix_label[ybin - 1], 2);
-      }
     }
-    if (hist == 0) {
+    if (hist == 0)
       cscTimingTot->getTH2F()->GetXaxis()->SetCanExtend(false);      // Needed to stop multi-thread summing
-    }
     cscLCTTiming[hist]->getTH2F()->GetXaxis()->SetCanExtend(false);  // Needed to stop multi-thread summing
 
     rpcHitTiming[hist] =
@@ -1054,7 +1048,6 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
   constexpr int singleMuQuality = 12;
   constexpr float singleMuPT = 22;
   constexpr float singleMuUPT = 10;
-  int numtracksCSCRPC = 0;
 
   for (auto Track = TrackCollection->begin(); Track != TrackCollection->end(); ++Track) {
     int endcap = Track->Endcap();
@@ -1285,12 +1278,6 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
       }  // End loop: for (int iHit = 0; iHit < numHits; ++iHit)
     }
   }  // End loop: for (auto Track = TrackCollection->begin(); Track != TrackCollection->end(); ++Track)
-  if (numtracksCSCRPC > 0) {
-    // std::cout << "Number of Tracks with CSC Hits in ME -1/2/4 with more than 1 RPC Hit " << numtracksCSCRPC << std::endl;
-  }
-
-  cscTimingIssue_Frac->getTH2F()->Divide(cscTimingIssue->getTH2F(), cscTimingIssue_2->getTH2F());
-  
 
   // CSC LCT and RPC Hit Timing Efficieny
   for (int hist_index = 0; hist_index < 5; ++hist_index) {
