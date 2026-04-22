@@ -490,27 +490,33 @@ void L1TStage2EMTF::bookHistograms(DQMStore::IBooker& ibooker, const edm::Run&, 
 
     for (int xbin = 1; xbin < 43; ++xbin) {
       cscLCTTiming[hist]->setBinLabel(xbin, std::to_string(xbin - count), 1);
-      if (hist == 0)
+      if (hist == 0) {
         cscTimingTot->setBinLabel(xbin, std::to_string(xbin - count), 1);  //only fill once in the loop
+      }
       if (xbin == 2 || xbin == 9 || xbin == 16 || xbin == 23 || xbin == 30 || xbin == 37) {
         ++xbin;
         ++count;
         cscLCTTiming[hist]->setBinLabel(xbin, "N" + std::to_string(count), 1);
-        if (hist == 0)
+        if (hist == 0) {
           cscTimingTot->setBinLabel(xbin, "N" + std::to_string(count), 1);
+        }
       }
     }
 
     for (int ybin = 1; ybin <= 10; ++ybin) {
       cscLCTTiming[hist]->setBinLabel(ybin, "ME-" + suffix_label[ybin - 1], 2);
       cscLCTTiming[hist]->setBinLabel(21 - ybin, "ME+" + suffix_label[ybin - 1], 2);
-      if (hist == 0)
+
+      if (hist == 0) {
         cscTimingTot->setBinLabel(ybin, "ME-" + suffix_label[ybin - 1], 2);
-      if (hist == 0)
+      }
+      if (hist == 0) {
         cscTimingTot->setBinLabel(21 - ybin, "ME+" + suffix_label[ybin - 1], 2);
+      }
     }
-    if (hist == 0)
+    if (hist == 0) {
       cscTimingTot->getTH2F()->GetXaxis()->SetCanExtend(false);      // Needed to stop multi-thread summing
+    }
     cscLCTTiming[hist]->getTH2F()->GetXaxis()->SetCanExtend(false);  // Needed to stop multi-thread summing
 
     rpcHitTiming[hist] =
@@ -1048,6 +1054,7 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
   constexpr int singleMuQuality = 12;
   constexpr float singleMuPT = 22;
   constexpr float singleMuUPT = 10;
+  int numtracksCSCRPC = 0;
 
   for (auto Track = TrackCollection->begin(); Track != TrackCollection->end(); ++Track) {
     int endcap = Track->Endcap();
@@ -1095,6 +1102,22 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
         emtfTrackEtaHighQualityHighUPT->Fill(eta);
         emtfTrackPhiHighQualityHighUPT->Fill(phi_glob_rad);
         emtfTrackOccupancyHighQualityHighUPT->Fill(eta, phi_glob_rad);
+      }
+    }
+
+    int numHitsInTrackBX0 = 0;
+    int numHitsRPC = 0;
+    if (numHits == 3 || numHits == 4) {
+      for (const auto& jTrkHit : Track->Hits()) {
+        if (jTrkHit.BX() == 0)
+          numHitsInTrackBX0++;
+      }
+      if (numHitsInTrackBX0 >= numHits - 1) {
+        for (const auto& iTrkHit : Track->Hits()) {
+          if (iTrkHit.Is_RPC()) {
+            numHitsRPC++;
+          }
+        }
       }
     }
 
@@ -1158,18 +1181,24 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
           if (endcap > 0)
             hist_index = 19 - hist_index;
           if (neighbor == false) {
-            cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill(chamber_bin(station, ring, chamber), hist_index, evt_wgt);
-            cscTimingTot->Fill(chamber_bin(station, ring, chamber), hist_index, evt_wgt);
+            if (numHitsRPC<2) {
+              cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill(chamber_bin(station, ring, chamber), hist_index, evt_wgt);
+              cscTimingTot->Fill(chamber_bin(station, ring, chamber), hist_index, evt_wgt);
+            }
             if (station > 1 && (ring % 2) == 1) {
-              cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill(
+              if (numHitsRPC<2) {
+                cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill(
                   chamber_bin(station, ring, chamber) - 1, hist_index, evt_wgt);
-              cscTimingTot->Fill(chamber_bin(station, ring, chamber) - 1, hist_index, evt_wgt);
+                cscTimingTot->Fill(chamber_bin(station, ring, chamber) - 1, hist_index, evt_wgt);
+              }
             }
           } else {
             // Map neighbor chambers to "fake" CSC IDs: 1/3 --> 1, 1/6 --> 2, 1/9 --> 3, 2/3 --> 4, 2/9 --> 5, etc.
             //int cscid_n = (station == 1 ? (cscid / 3) : (station * 2) + ((cscid - 3) / 6) );
-            cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill((sector % 6 + 1) * 7 - 4, hist_index, evt_wgt);
-            cscTimingTot->Fill((sector % 6 + 1) * 7 - 4, hist_index, evt_wgt);
+            if (numHitsRPC<2) {
+              cscLCTTiming[histIndexBX.at(trackHitBX)]->Fill((sector % 6 + 1) * 7 - 4, hist_index, evt_wgt);
+              cscTimingTot->Fill((sector % 6 + 1) * 7 - 4, hist_index, evt_wgt);
+            }
           }
 
           // Fill RPC timing with matched CSC LCTs
@@ -1255,11 +1284,13 @@ void L1TStage2EMTF::analyze(const edm::Event& e, const edm::EventSetup& c) {
         }  // End condition: if (TrkHit.Is_GEM() == true)
       }  // End loop: for (int iHit = 0; iHit < numHits; ++iHit)
     }
-    //////////////////////////////////////////////////
-    ///  End block for CSC LCT and RPC hit timing  ///
-    //////////////////////////////////////////////////
-
   }  // End loop: for (auto Track = TrackCollection->begin(); Track != TrackCollection->end(); ++Track)
+  if (numtracksCSCRPC > 0) {
+    // std::cout << "Number of Tracks with CSC Hits in ME -1/2/4 with more than 1 RPC Hit " << numtracksCSCRPC << std::endl;
+  }
+
+  cscTimingIssue_Frac->getTH2F()->Divide(cscTimingIssue->getTH2F(), cscTimingIssue_2->getTH2F());
+  
 
   // CSC LCT and RPC Hit Timing Efficieny
   for (int hist_index = 0; hist_index < 5; ++hist_index) {
